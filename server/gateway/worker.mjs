@@ -1,7 +1,7 @@
 /* Optional serverless gateway. Model inference runs on the configured upstream. */
 export function createGateway(fetcher=fetch){
  return {async fetch(request,env){
-  const allowed=env.ASR_ALLOWED_ORIGIN||'https://elkandoussi1.github.io',origin=request.headers.get('Origin');
+  const allowed=env.ASR_ALLOWED_ORIGIN||'https://athman-quran.pages.dev',origin=request.headers.get('Origin');
   const headers={'Access-Control-Allow-Origin':allowed,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type','Cache-Control':'no-store','Vary':'Origin','X-Content-Type-Options':'nosniff'};
   const respond=(status,detail)=>new Response(JSON.stringify({detail}),{status,headers:{...headers,'Content-Type':'application/json'}});
   if(origin!==allowed)return respond(403,'Origin is not allowed');
