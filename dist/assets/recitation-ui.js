@@ -640,7 +640,7 @@
    if(audio){audio.close().catch(()=>{});audio=null}
    player?.close();
   }
-  function startAudio(){
+  function startAudio(){window.ATHMAN_STATS?.track('recite',RW.id);
    if(!active||!canListen()||wantsAudio)return;
    if(root.isSecureContext===false){notice('افتح أثمان من رابط HTTPS للسماح بخدمة الميكروفون.');return}
    if(root.ATHMAN_RECITATION.version!==BUILD||root.ATHMAN_AUDIO?.version!==BUILD||root.ATHMAN_MATCHER?.version!==BUILD||root.ATHMAN_REMOTE?.version!==BUILD){setSettings(true);notice('ملفات التطبيق غير محدثة بالكامل. اضغط تحديث التطبيق ثم أعد فتح التسميع.');return;}

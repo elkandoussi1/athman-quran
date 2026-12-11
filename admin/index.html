@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0E1719">
+  <title>لوحة تحكم أثمان</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="لوحة أثمان">
+  <link rel="stylesheet" href="admin.css?v=1">
+</head>
+<body>
+  <!-- الدخول -->
+  <main class="login" id="login" hidden>
+    <form class="login-card" id="loginForm" autocomplete="off">
+      <div class="login-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <h1>لوحة تحكم أثمان</h1>
+      <p>متابعة إحصاءات التطبيق. لا يدخلها إلا من يملك مفتاح الإدارة.</p>
+      <label class="field"><span>مفتاح الإدارة</span><input type="password" id="keyInput" required autocomplete="current-password" placeholder="اكتب المفتاح هنا"></label>
+      <details class="field-more"><summary>عنوان التطبيق</summary>
+        <label class="field"><span>العنوان الذي تُجمع فيه الإحصاءات</span><input type="url" id="apiInput" dir="ltr" required></label>
+      </details>
+      <label class="check"><input type="checkbox" id="rememberInput" checked><span>تذكّر المفتاح على هذا الجهاز</span></label>
+      <button class="btn btn-primary" type="submit" id="loginButton">دخول</button>
+      <p class="form-error" id="loginError" role="alert" hidden></p>
+    </form>
+  </main>
+
+  <!-- اللوحة -->
+  <div class="shell" id="app" hidden>
+    <header class="top">
+      <div class="brand"><small>لوحة التحكم</small><b>أثمان</b></div>
+      <div class="range" role="radiogroup" aria-label="المدة">
+        <button type="button" role="radio" data-days="7">7 أيام</button>
+        <button type="button" role="radio" data-days="30" aria-checked="true">30 يومًا</button>
+        <button type="button" role="radio" data-days="90">90 يومًا</button>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" type="button" id="refreshButton" aria-label="تحديث"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+        <button class="icon-btn" type="button" id="logoutButton" aria-label="خروج"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg></button>
+      </div>
+    </header>
+    <p class="status" id="status" aria-live="polite"></p>
+
+    <section class="kpis" aria-label="أرقام رئيسية">
+      <article class="kpi kpi-accent"><span>نشطون اليوم</span><b id="kToday">—</b><small id="kTodayApp"></small></article>
+      <article class="kpi"><span>مستخدمون جدد اليوم</span><b id="kNew">—</b><small id="kNewPeriod"></small></article>
+      <article class="kpi"><span>إجمالي المستخدمين</span><b id="kUsers">—</b><small id="kPeriodUsers"></small></article>
+      <article class="kpi"><span>ثبّتوا التطبيق</span><b id="kInstalled">—</b><small id="kInstallRate"></small></article>
+    </section>
+
+    <section class="panel chart-panel" aria-labelledby="chartTitle">
+      <div class="panel-head"><h2 id="chartTitle">النشاط اليومي</h2>
+        <div class="legend"><span class="lg-active">نشطون</span><span class="lg-new">جدد</span></div></div>
+      <div class="chart" id="chart" role="img" aria-label="رسم النشاط اليومي"></div>
+    </section>
+
+    <div class="grid">
+      <section class="panel" aria-labelledby="fTitle"><h2 id="fTitle">الميزات المستعملة</h2><div class="bars" id="features"></div></section>
+      <section class="panel" aria-labelledby="rTitle"><h2 id="rTitle">الرواية</h2><div class="bars" id="riwaya"></div></section>
+      <section class="panel" aria-labelledby="cTitle"><h2 id="cTitle">الدول</h2><div class="bars" id="countries"></div></section>
+      <section class="panel" aria-labelledby="dTitle"><h2 id="dTitle">الأجهزة والأنظمة</h2><div class="bars" id="devices"></div><div class="bars bars-sub" id="os"></div></section>
+      <section class="panel" aria-labelledby="lTitle"><h2 id="lTitle">أكثر القرّاء استماعًا</h2><div class="bars" id="listen"></div></section>
+      <section class="panel" aria-labelledby="tTitle"><h2 id="tTitle">التفاسير المفتوحة</h2><div class="bars" id="tafsir"></div></section>
+      <section class="panel" aria-labelledby="sTitle"><h2 id="sTitle">أكثر السور فتحًا</h2><div class="bars" id="surah"></div></section>
+      <section class="panel" aria-labelledby="pTitle"><h2 id="pTitle">أقسام القراءة</h2><div class="bars" id="read"></div></section>
+    </div>
+    <footer class="foot">الإحصاءات مجهولة الهوية، دون أسماء أو عناوين إنترنت. <span id="generated"></span></footer>
+  </div>
+  <script src="admin.js?v=1" defer></script>
+</body>
+</html>

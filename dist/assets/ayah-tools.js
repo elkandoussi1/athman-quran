@@ -282,6 +282,7 @@
  }
  function play(s,a,{continuous=prefs.continuous,withBasmala=true,repeat=prefs.repeat}={}){
   if(!audio)return;
+  root.ATHMAN_STATS?.track('listen',reciter().id);
   const r=reciter();
   state.count=1;state.continuous=continuous;state.limit=repeat;lastFinish='';
   state.preface=r.type==='ayah'&&withBasmala&&continuous&&a===1&&s!==1&&s!==9;
@@ -482,6 +483,7 @@
  }
  function openSheet(opts){
   const el=ensureSheet(opts.host||current?.host);if(!el)return;
+  root.ATHMAN_STATS?.track(opts.word?'word':'tafsir',opts.word?'':prefs.tafsir);
   current={tab:opts.word?'words':'tafsir',...opts};
   el.querySelector('#ayahSheetMeta').textContent=`سورة ${surahName(current.sura)} · الآية ${current.aya}${RIWAYA==='warsh'?' · ترقيم ورش':''}`;
   el.querySelector('#ayahSheetTitle').textContent=current.word?`معنى «${current.word}»`:'تفسير الآية ومعانيها';
