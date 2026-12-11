@@ -277,11 +277,11 @@ function passageHTML(verses,e=null){
 
 async function openPart(kind,id,{listen=false}={}){
  if(!Number.isInteger(id)||id<1)return;const e=getPart(kind,id);if(!e)return;
- last={kind,id,eighth:e.firstEighth||e.id,time:Date.now()};store('last',last);updateResume();
+ last={kind,id,eighth:e.firstEighth||e.id,time:Date.now()};store('last',last);updateResume();window.ATHMAN_STATS?.track(listen?'recite':'read',kind);
  return openReader(kind,id,{listen});
 }
 async function openSurah(id){
- if(!Number.isInteger(id)||id<1||id>114)return;return openReader('surah',id);
+ if(!Number.isInteger(id)||id<1||id>114)return;window.ATHMAN_STATS?.track('surah',id);return openReader('surah',id);
 }
 async function openReader(kind,id,{listen=false}={}){
  const seq=++readerSequence;main.setAttribute('aria-busy','true');
@@ -325,6 +325,9 @@ function openJournal(){closeMenu();recitationController?.pause();if(!studyPanel)
 $('#practiceOpen').addEventListener('click',openJournal);
 $$('[data-tab-action]').forEach(b=>b.addEventListener('click',()=>b.dataset.tabAction==='recite'?$('#listenAnywhere').click():$('#menuButton').click()));
 $('#listenAnywhere').addEventListener('click',()=>openPart(last?.kind||'eighth',last?.id||1,{listen:true}));
+// v42: anonymous statistics toggle and data moved from the old address.
+{const t=$('#statsToggle');if(t){t.checked=!!window.ATHMAN_STATS?.enabled;t.addEventListener('change',()=>window.ATHMAN_STATS?.setEnabled(t.checked))}}
+try{const n=sessionStorage.getItem('athman-imported');if(n){sessionStorage.removeItem('athman-imported');setTimeout(()=>toast('نُقلت بياناتك من العنوان القديم: المحفوظات والمراجعة والإعدادات.'),600)}}catch{}
 // v40: interface accent (mint by default, amber, coral).
 function setAccent(a){if(!['mint','amber','coral'].includes(a))a='mint';document.documentElement.dataset.accent=a;$$('[data-accent-pick]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.accentPick===a)))}
 setAccent(readStore('accent','mint'));

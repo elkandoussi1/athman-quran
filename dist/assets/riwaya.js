@@ -40,6 +40,7 @@
    if(next===id)return false;
    var url=new URL(location.href);url.searchParams.delete('riwaya');url.hash='#/';
    try{history.replaceState(null,'',url.toString())}catch(e){}
+   try{window.ATHMAN_STATS&&(window.ATHMAN_STATS.track('riwaya',next),window.ATHMAN_STATS.flush(true))}catch(e){}
    location.reload();return true;
   },
   markChosen:function(){try{storage.setItem(SEEN,'1')}catch(e){}window.ATHMAN_RIWAYA.chosen=true}
