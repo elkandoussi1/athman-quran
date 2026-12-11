@@ -33,7 +33,7 @@ MAX_BODY = 800_000
 @dataclass(frozen=True)
 class Settings:
     secret: str = ""
-    origins: tuple[str, ...] = ("https://elkandoussi1.github.io",)
+    origins: tuple[str, ...] = ("https://athman-quran.pages.dev", "https://elkandoussi1.github.io")
     requests_per_minute: int = 60
 
     @classmethod
@@ -41,7 +41,7 @@ class Settings:
         return cls(
             secret=os.environ.get("ASR_SIGNING_SECRET", ""),
             origins=tuple(value.strip() for value in os.environ.get(
-                "ASR_ALLOWED_ORIGINS", "https://elkandoussi1.github.io"
+                "ASR_ALLOWED_ORIGINS", "https://athman-quran.pages.dev,https://elkandoussi1.github.io"
             ).split(",") if value.strip()),
         )
 

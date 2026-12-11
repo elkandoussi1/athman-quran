@@ -1,4 +1,4 @@
-name: Deploy Athman to GitHub Pages
+name: Redirect old GitHub Pages address to Cloudflare
 
 on:
   push:
@@ -36,10 +36,10 @@ jobs:
           python3 -m unittest discover -s server -p 'test_*.py'
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Upload app
+      - name: Upload redirect page (the app now lives on Cloudflare Pages)
         uses: actions/upload-pages-artifact@v4
         with:
-          path: dist
-      - name: Deploy app
+          path: redirect
+      - name: Deploy redirect
         id: deployment
         uses: actions/deploy-pages@v4

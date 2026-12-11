@@ -21,7 +21,7 @@ const sample=days=>({ok:true,days,start:day(days-1),end:day(0),generated:new Dat
   for(const [w,h] of [[390,844],[1366,860]]){
    const ctx=await browser.newContext({viewport:{width:w,height:h},serviceWorkers:'block'});
    const asked=[];
-   await ctx.route('https://athman.pages.dev/api/stats**',route=>{
+   await ctx.route('https://athman-quran.pages.dev/api/stats**',route=>{
     const req=route.request(),auth=req.headers().authorization||'';asked.push(req.url());
     const days=Number(new URL(req.url()).searchParams.get('days'));
     if(auth!=='Bearer good-key')return route.fulfill({status:401,contentType:'application/json',body:'{"ok":false,"error":"unauthorized"}'});
@@ -30,7 +30,7 @@ const sample=days=>({ok:true,days,start:day(days-1),end:day(0),generated:new Dat
    const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto(url+'/');await page.waitForSelector('#login:not([hidden])');
    assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'),'noindex, nofollow');
-   assert.equal(await page.locator('#apiInput').inputValue(),'https://athman.pages.dev');
+   assert.equal(await page.locator('#apiInput').inputValue(),'https://athman-quran.pages.dev');
    // Wrong key.
    await page.fill('#keyInput','nope');await page.click('#loginButton');
    await page.waitForSelector('#loginError:not([hidden])');assert.match(await page.locator('#loginError').textContent(),/غير صحيح/);
