@@ -1,24 +1,16 @@
 // أثمان — قراءة الإحصاءات للوحة التحكم: GET /api/stats?days=30
-// محمية بمفتاح الإدارة ADMIN_KEY (متغيّر سري في إعدادات Cloudflare).
-import { ensureSchema, today, json, sameKey } from '../../lib/stats-lib.js';
+// محمية بمفتاح لوحة التحكم (يغيّره صاحبها من اللوحة نفسها).
+import { ensureSchema, today, json, adminCors, isAdmin } from '../../lib/stats-lib.js';
 
-function cors(request, env) {
-  const origin = request.headers.get('origin') || '';
-  const allowed = (env.ADMIN_ORIGIN || 'https://athman-admin.pages.dev').split(',').map((s) => s.trim());
-  return allowed.includes(origin)
-    ? { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'authorization', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-max-age': '86400', vary: 'origin' }
-    : { vary: 'origin' };
-}
+const cors = (request, env) => adminCors(request, env);
 
 export const onRequestOptions = ({ request, env }) => new Response(null, { status: 204, headers: cors(request, env) });
 
 export async function onRequestGet({ request, env }) {
   const headers = cors(request, env);
-  if (!env.ADMIN_KEY) return json({ ok: false, error: 'admin-key-missing' }, 503, headers);
-  const key = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  if (!sameKey(key, env.ADMIN_KEY)) return json({ ok: false, error: 'unauthorized' }, 401, headers);
   if (!env.DB) return json({ ok: false, error: 'no-db' }, 503, headers);
   await ensureSchema(env.DB);
+  if (!(await isAdmin(request, env))) return json({ ok: false, error: 'unauthorized' }, 401, headers);
   const db = env.DB;
 
   const days = Math.min(365, Math.max(1, Number(new URL(request.url).searchParams.get('days')) || 30));
@@ -27,7 +19,8 @@ export async function onRequestGet({ request, env }) {
   const all = async (sql, ...args) => (await db.prepare(sql).bind(...args).all()).results || [];
   const one = async (sql, ...args) => (await db.prepare(sql).bind(...args).first()) || {};
 
-  const [periodUsers, totals, todayRow, newToday, active, fresh, opens, installs, riwaya, devices, os, countries, features, details, appUsers] = await Promise.all([
+  const [legacy, periodUsers, totals, todayRow, newToday, active, fresh, opens, installs, riwaya, devices, os, countries, features, details, appUsers] = await Promise.all([
+    one(`SELECT SUM(legacy = 'app') AS app, SUM(legacy IS NOT NULL) AS moved FROM visitors`),
     one(`SELECT COUNT(DISTINCT vid) AS n FROM daily WHERE day BETWEEN ?1 AND ?2`, start, end),
     one(`SELECT COUNT(*) AS users, SUM(installed) AS installed, SUM(opens) AS opens FROM visitors`),
     one(`SELECT COUNT(*) AS active, SUM(standalone) AS app FROM daily WHERE day = ?1`, end),
@@ -58,6 +51,7 @@ export async function onRequestGet({ request, env }) {
   return json({
     ok: true, generated: new Date().toISOString(), days, start, end,
     totals: { users: totals.users || 0, installed: totals.installed || 0, opens: totals.opens || 0 },
+    legacy: { app: legacy.app || 0, moved: legacy.moved || 0 },
     today: { active: todayRow.active || 0, app: todayRow.app || 0, new: newToday.n || 0 },
     period: { active: periodUsers.n || 0, new: sum('new'), opens: sum('opens'), installs: sum('installs') },
     series, riwaya, devices, os, countries, features,

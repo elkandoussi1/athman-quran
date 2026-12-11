@@ -326,8 +326,12 @@ $('#practiceOpen').addEventListener('click',openJournal);
 $$('[data-tab-action]').forEach(b=>b.addEventListener('click',()=>b.dataset.tabAction==='recite'?$('#listenAnywhere').click():$('#menuButton').click()));
 $('#listenAnywhere').addEventListener('click',()=>openPart(last?.kind||'eighth',last?.id||1,{listen:true}));
 // v42: anonymous statistics toggle and data moved from the old address.
-{const t=$('#statsToggle');if(t){t.checked=!!window.ATHMAN_STATS?.enabled;t.addEventListener('change',()=>window.ATHMAN_STATS?.setEnabled(t.checked))}}
-try{const n=sessionStorage.getItem('athman-imported');if(n){sessionStorage.removeItem('athman-imported');setTimeout(()=>toast('نُقلت بياناتك من العنوان القديم: المحفوظات والمراجعة والإعدادات.'),600)}}catch{}
+try{const n=sessionStorage.getItem('athman-imported'),from=sessionStorage.getItem('athman-legacy-now');sessionStorage.removeItem('athman-imported');sessionStorage.removeItem('athman-legacy-now');
+ const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ // من فتح أيقونة التطبيق القديم: ندعوه إلى تثبيت أثمان من عنوانه الجديد.
+ if(from==='app'&&!installed)setTimeout(()=>{toast(n?'نُقلت بياناتك. انتقل أثمان إلى عنوان جديد: ثبّته من جديد، ثم احذف الأيقونة القديمة.':'انتقل أثمان إلى عنوان جديد: ثبّته من جديد، ثم احذف الأيقونة القديمة.');setTimeout(()=>document.querySelector('[data-install-open]')?.click(),1800)},600);
+ else if(n)setTimeout(()=>toast('نُقلت بياناتك من العنوان القديم: المحفوظات والمراجعة والإعدادات.'),600);
+}catch{}
 // v40: interface accent (mint by default, amber, coral).
 function setAccent(a){if(!['mint','amber','coral'].includes(a))a='mint';document.documentElement.dataset.accent=a;$$('[data-accent-pick]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.accentPick===a)))}
 setAccent(readStore('accent','mint'));

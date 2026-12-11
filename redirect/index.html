@@ -28,14 +28,17 @@
  // اجمع بيانات أثمان المحفوظة في هذا المتصفح لتنتقل معك.
  var data={},size=0;
  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^athman[-:]/.test(k)&&k!=='athman-vid'){var v=localStorage.getItem(k);if(size+v.length<1500000){data[k]=v;size+=v.length}}}}catch(e){}
- var target=NEW;
+ // هل فُتحت هذه الصفحة من أيقونة التطبيق القديم المثبّت؟ يُحتسب ذلك تثبيتًا سابقًا في الإحصاءات.
+ var app=false;try{app=window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true}catch(e){}
  // احتفظ بالصفحة المقصودة (مثل #/surahs) إن وُجدت.
  var route=(location.hash||'').replace(/^#/,'');
- if(/^\/[\w\/?=&.-]*$/.test(route))target+='#'+route;
+ if(!/^\/[\w\/?=.-]*$/.test(route))route='';
+ var params=['athman-from='+(app?'app':'web')];
  if(Object.keys(data).length){
   try{var json=JSON.stringify(data),bytes=new TextEncoder().encode(json),bin='';for(var j=0;j<bytes.length;j++)bin+=String.fromCharCode(bytes[j]);
-   target=NEW+'#'+(route&&/^\/[\w\/?=&.-]*$/.test(route)?'/'+route.replace(/^\//,'')+'&':'')+'athman-import='+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}catch(e){}
+   params.push('athman-import='+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''))}catch(e){}
  }
+ var target=NEW+'#'+(route?route+'&':'')+params.join('&');
  document.getElementById('go').href=target;
  // أوقف عامل الخدمة القديم وامسح ذاكرة التخزين حتى لا تعود النسخة القديمة.
  var done=function(){location.replace(target)};

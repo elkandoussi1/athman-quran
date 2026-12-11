@@ -25,6 +25,8 @@ export async function onRequestPost({ request, env }) {
   const os = ONE_OF(body.os, ['android', 'ios', 'windows', 'mac', 'linux', 'other'], 'other');
   const riwaya = ONE_OF(body.riwaya, ['warsh', 'hafs'], 'warsh');
   const standalone = body.standalone ? 1 : 0;
+  // من انتقل من العنوان القديم: «app» إن كان قد ثبّت النسخة القديمة، و«web» إن كان يستعملها من المتصفح.
+  const legacy = ONE_OF(body.legacy, ['app', 'web'], null);
 
   // تجميع الأحداث قبل الكتابة: صفّ واحد لكل (اسم، تفصيل) في اليوم.
   const tally = new Map();
@@ -39,9 +41,10 @@ export async function onRequestPost({ request, env }) {
   await ensureSchema(env.DB);
   const db = env.DB;
   const stmts = [
-    db.prepare(`INSERT INTO visitors(vid, first_day, last_day, country, device, os, riwaya, installed, opens) VALUES(?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-      ON CONFLICT(vid) DO UPDATE SET last_day = ?2, country = ?3, device = ?4, os = ?5, riwaya = ?6, installed = MAX(installed, ?7), opens = opens + ?8`)
-      .bind(vid, day, country, device, os, riwaya, installed, opens),
+    db.prepare(`INSERT INTO visitors(vid, first_day, last_day, country, device, os, riwaya, installed, opens, legacy) VALUES(?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+      ON CONFLICT(vid) DO UPDATE SET last_day = ?2, country = ?3, device = ?4, os = ?5, riwaya = ?6, installed = MAX(installed, ?7), opens = opens + ?8,
+        legacy = CASE WHEN legacy = 'app' OR ?9 = 'app' THEN 'app' ELSE COALESCE(?9, legacy) END`)
+      .bind(vid, day, country, device, os, riwaya, installed, opens, legacy),
     db.prepare(`INSERT INTO daily(day, vid, standalone) VALUES(?1, ?2, ?3) ON CONFLICT(day, vid) DO UPDATE SET standalone = MAX(standalone, ?3)`)
       .bind(day, vid, standalone)
   ];

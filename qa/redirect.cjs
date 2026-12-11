@@ -15,8 +15,9 @@ const serve=(dir,prefix)=>route=>{let p=new URL(route.request().url()).pathname.
   await ctx.route(OLD+'**',serve(red,'/athman-quran/'));
   await ctx.route(NEW+'**',r=>new URL(r.request().url()).pathname.startsWith('/api/')?r.fulfill({status:204,body:''}):serve(dist,'/')(r));
   await ctx.route(u=>!u.href.startsWith(OLD)&&!u.href.startsWith(NEW)&&/^https?:/.test(u.href),r=>r.abort());
+  await ctx.route(OLD+'setup',r=>r.fulfill({status:200,contentType:'text/html',body:'<p>setup</p>'}));
   const page=await ctx.newPage();
-  await page.goto(OLD+'index.html');
+  await page.goto(OLD+'setup');
   await page.evaluate(()=>{localStorage.clear();localStorage.setItem('athman-riwaya','hafs');localStorage.setItem('athman-hafs:bookmarks','[1,2,3]');localStorage.setItem('athman-note','ملاحظة عربية ✓');localStorage.setItem('athman-vid','zzzzzzzzzzzzzzzzzz');localStorage.setItem('other','x')});
   await page.goto(OLD+'#/surahs');
   await page.waitForURL(u=>u.href.startsWith(NEW),{timeout:8000});
@@ -31,6 +32,15 @@ const serve=(dir,prefix)=>route=>{let p=new URL(route.request().url()).pathname.
   assert.ok(page.url().includes('#/surahs'),'route kept: '+page.url());
   // a deep link that GitHub answers with 404.html still redirects
   const p2=await ctx.newPage();await p2.goto(OLD+'some/old/path');await p2.waitForURL(u=>u.href.startsWith(NEW),{timeout:8000});
-  console.log('redirect PASS',page.url());
+  // Opened from the old installed app (standalone): the new site learns it was a previous install.
+  const c3=await browser.newContext({serviceWorkers:'block'});
+  await c3.route(OLD+'**',serve(red,'/athman-quran/'));
+  await c3.route(NEW+'**',r=>{r.fulfill({status:200,contentType:'text/html',body:'<p>ok</p>'})});
+  const p3=await c3.newPage();
+  await p3.addInitScript(()=>{const mm=window.matchMedia.bind(window);window.matchMedia=q=>/standalone/.test(q)?{matches:true,media:q,addEventListener(){},removeEventListener(){}}:mm(q)});
+  await p3.goto(OLD);await p3.waitForURL(u=>u.href.startsWith(NEW),{timeout:8000});
+  assert.match(p3.url(),/#athman-from=app$/,'installed old app is flagged: '+p3.url());
+  assert.match(page.url(),/#\/surahs$/);
+  console.log('PASS: old address redirects with data, keeps the route, flags previous installs',page.url());
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
