@@ -38,7 +38,6 @@
    const r=await fetch(api.replace(/\/+$/,'')+'/api/stats?days='+days,{headers:{authorization:'Bearer '+key},cache:'no-store'});
    const data=await r.json().catch(()=>({}));
    if(r.status===401){forget();showLogin('المفتاح غير صحيح.');return false}
-   if(data.error==='admin-key-missing'){showLogin('لم يُضبط مفتاح الإدارة بعد في إعدادات Cloudflare (المتغيّر ADMIN_KEY).');return false}
    if(data.error==='no-db'){if(first)showApp();status('قاعدة البيانات غير مربوطة بالتطبيق بعد (DB).',true);return true}
    if(!r.ok||!data.ok)throw new Error(String(r.status));
    if(first)showApp();
@@ -51,7 +50,9 @@
  }
  function forget(){key='';store.set('key',null);try{sessionStorage.removeItem('athman-admin-key')}catch{}}
 
+ let lastData=null;
  function paint(d){
+  lastData=d;
   $('#kToday').textContent=fmt(d.today.active);
   $('#kTodayApp').textContent=d.today.app?fmt(d.today.app)+' منهم من التطبيق المثبّت':'';
   $('#kNew').textContent=fmt(d.today.new);
@@ -60,6 +61,10 @@
   $('#kPeriodUsers').textContent=fmt(d.period.active)+' نشطون في المدة';
   $('#kInstalled').textContent=fmt(d.totals.installed);
   $('#kInstallRate').textContent=d.totals.users?Math.round(d.totals.installed*100/d.totals.users)+'% من المستخدمين':'';
+  const lg=d.legacy||{app:0,moved:0};
+  $('#kLegacyApp').textContent=fmt(lg.app);
+  $('#kLegacyMoved').textContent=fmt(lg.moved);
+  $('#kLegacyNote').textContent=lg.moved?fmt(lg.moved-lg.app)+' من المتصفح و'+fmt(lg.app)+' من التطبيق المثبّت':'من المثبّت أو من المتصفح';
   chart(d.series);
   bars('#features','features',d.features);
   bars('#riwaya','riwaya',d.riwaya);
@@ -112,6 +117,59 @@
  addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(()=>{if(window.__last)chart(window.__last)},150)});
  const origPaint=paint;paint=function(d){window.__last=d.series;origPaint(d)};
  function startAuto(){clearInterval(timer);timer=setInterval(()=>{if(document.visibilityState==='visible')load()},60000)}
+
+ // ── الإعدادات: تغيير المفتاح، التثبيت، التصدير ──
+ const dlg=$('#settingsDialog');
+ function keyMsg(text,err=false){const m=$('#keyMsg');m.hidden=!text;m.textContent=text||'';m.classList.toggle('err',err)}
+ $('#settingsButton').addEventListener('click',()=>{keyMsg('');syncInstall();dlg.showModal()});
+ $('#settingsClose').addEventListener('click',()=>dlg.close());
+ dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+ function strongKey(){
+  const A='23456789abcdefghjkmnpqrstuvwxyz',b=new Uint8Array(25);crypto.getRandomValues(b);
+  let out='athman';for(let i=0;i<25;i++){if(i%5===0)out+='-';out+=A[b[i]%A.length]}return out;
+ }
+ $('#genKey').addEventListener('click',()=>{const k=strongKey();$('#newKey').value=k;$('#newKey2').value=k;keyMsg('وُلّد مفتاح جديد. انسخه واحفظه، ثم اضغط «حفظ المفتاح الجديد».')});
+ $('#copyKey').addEventListener('click',async()=>{const k=$('#newKey').value.trim();if(!k)return keyMsg('اكتب المفتاح أو ولّده أولًا.',true);
+  try{await navigator.clipboard.writeText(k);keyMsg('نُسخ المفتاح.')}catch{$('#newKey').select();keyMsg('حدّد المفتاح وانسخه يدويًا.',true)}});
+ $('#keyForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const k=$('#newKey').value.trim(),k2=$('#newKey2').value.trim();
+  if(k.length<16||/\s/.test(k))return keyMsg('المفتاح قصير أو فيه مسافات: 16 حرفًا على الأقل.',true);
+  if(k!==k2)return keyMsg('المفتاحان غير متطابقين.',true);
+  if(k===key)return keyMsg('هذا هو المفتاح الحالي نفسه.',true);
+  const b=$('#saveKey');b.disabled=true;
+  try{
+   const r=await fetch(api.replace(/\/+$/,'')+'/api/key',{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({key:k}),cache:'no-store'});
+   const data=await r.json().catch(()=>({}));
+   if(r.status===401){keyMsg('المفتاح الحالي لم يعد صالحًا. ادخل من جديد.',true);return}
+   if(!r.ok||!data.ok){keyMsg(data.error==='weak-key'?'المفتاح ضعيف: 16 حرفًا على الأقل بلا مسافات.':'تعذّر الحفظ. حاول مرة أخرى.',true);return}
+   key=k;if(store.get('key'))store.set('key',k);else{try{sessionStorage.setItem('athman-admin-key',k)}catch{}}
+   $('#newKey').value='';$('#newKey2').value='';
+   keyMsg('حُفظ المفتاح الجديد، وتوقف القديم. احتفظ بنسخة منه.');
+  }catch{keyMsg('تعذّر الاتصال. تحقق من الإنترنت.',true)}
+  finally{b.disabled=false}
+ });
+ $('#exportButton').addEventListener('click',()=>{
+  if(!lastData)return;
+  const blob=new Blob([JSON.stringify(lastData,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='athman-stats-'+lastData.end+'-'+lastData.days+'d.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ });
+ // التثبيت على الهاتف أو الحاسوب.
+ let installPrompt=null;
+ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ function syncInstall(){
+  $('#installButton').hidden=!installPrompt||standalone();
+  $('#installNow').hidden=!installPrompt||standalone();
+  $('#installDone').hidden=!standalone();
+  $('#installHelp').hidden=standalone()||!!installPrompt;
+ }
+ async function install(){if(!installPrompt)return;const p=installPrompt;installPrompt=null;try{await p.prompt();await p.userChoice}catch{}syncInstall()}
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;syncInstall()});
+ addEventListener('appinstalled',()=>{installPrompt=null;syncInstall()});
+ $('#installButton').addEventListener('click',install);
+ $('#installNow').addEventListener('click',install);
+ syncInstall();
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  if(key)load({first:true}).then(ok=>ok&&startAuto());else showLogin();
 })();

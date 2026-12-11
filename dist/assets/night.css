@@ -220,6 +220,6 @@ body .section-heading.has-search>.section-tools,body .section-heading.has-search
 .recitation-reader .recitation-menu{inset-inline:auto;right:0;left:auto}
 @media (min-width:1200px){.recitation-reader .recitation-header{grid-template-columns:44px minmax(0,560px) 44px 44px 44px;gap:22px}}
 /* v42: خيار الإحصاءات المجهولة في «عن أثمان» */
-.about-stats{display:flex;align-items:flex-start;gap:10px;margin:0 0 20px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--paper-2);text-align:start;font-size:13px;cursor:pointer}
+.about-stats{display:flex;align-items:flex-start;gap:10px;margin:0 0 20px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--paper-2);text-align:start;font-size:13px}
 .about-stats input{flex:0 0 auto;width:18px;height:18px;margin-top:3px;accent-color:var(--primary)}
 .about-stats small{display:block;margin-top:2px;color:var(--muted);font-size:11.5px;line-height:1.7}

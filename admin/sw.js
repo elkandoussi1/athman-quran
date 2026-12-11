@@ -1,6 +1,6 @@
 // لوحة أثمان: تُحفظ الواجهة للعمل السريع، أما الأرقام فتُطلب دائمًا من الإنترنت.
-const CACHE='athman-admin-v2';
-const FILES=['./','index.html','admin.css?v=2','admin.js?v=2','readex-pro.ttf','manifest.webmanifest','icon-192.png','icon-512.png'];
+const CACHE='athman-admin-v3';
+const FILES=['./','index.html','admin.css?v=3','admin.js?v=3','readex-pro.ttf','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
